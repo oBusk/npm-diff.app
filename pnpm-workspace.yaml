@@ -29,6 +29,8 @@ overrides:
 
 auditConfig:
     ignoreGhsas:
+        # picomatch: no patched release exists, only reachable through glob patterns from tooling config
+        - GHSA-fc5q-39xc-vjpf
         # minimatch: only left in eslint-plugin-import-x (lint-time, own config), see overrides
         - GHSA-g3hv-75wg-m249
         # deepmerge: only used by jest-config on own config files, no patched version
