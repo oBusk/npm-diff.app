@@ -5,7 +5,7 @@ allowBuilds:
     unrs-resolver: true
 
 configDependencies:
-    "@obusk/pnpm-plugin-defaults": ^12.15.0
+    "@obusk/pnpm-plugin-defaults": ~12.19.0
 
 minimumReleaseAgeExclude:
     - "@next/*"
