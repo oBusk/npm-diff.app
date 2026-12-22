@@ -1,10 +1,15 @@
 import libnpmdiff, { type Options } from "libnpmdiff";
 import { cacheLife } from "next/cache";
 import { hasErrorCode } from "^/lib/utils/hasErrorCode";
+import { compress, decompress } from "./compression";
 import type { NpmDiffError } from "./NpmDiffError";
 
-export type NpmDiffResult =
-    { ok: true; diff: string } | ({ ok: false } & NpmDiffError);
+type Failure = { ok: false } & NpmDiffError;
+
+export type NpmDiffResult = { ok: true; diff: string } | Failure;
+
+type CompressedNpmDiffResult =
+    { ok: true; compressedDiff: Uint8Array } | Failure;
 
 interface ErrorETARGET {
     code: "ETARGET";
@@ -20,26 +25,30 @@ interface Error404 {
     pkgid: string;
 }
 
-async function npmDiff(
+async function compressedNpmDiff(
     specs: [string, string],
     options: Options,
-): Promise<NpmDiffResult> {
+): Promise<CompressedNpmDiffResult> {
     "use cache: remote";
 
     let startTime = 0;
     try {
         startTime = Date.now();
-        const result = await libnpmdiff(specs, options);
+        const diff = await libnpmdiff(specs, options);
+        const duration = Date.now() - startTime;
+        const compressedDiff = await compress(diff);
 
         cacheLife("max");
 
         console.log("_doDiff", {
             specs,
             options,
-            duration: Date.now() - startTime,
+            duration,
+            bytes: Buffer.byteLength(diff),
+            compressedBytes: compressedDiff.byteLength,
         });
 
-        return { ok: true, diff: result };
+        return { ok: true, compressedDiff };
     } catch (e: unknown) {
         console.error("_doDiff", {
             error: e,
@@ -80,6 +89,19 @@ async function npmDiff(
 
         return { ok: false, kind: "unknown", message: "Unknown error" };
     }
+}
+
+async function npmDiff(
+    specs: [string, string],
+    options: Options,
+): Promise<NpmDiffResult> {
+    const result = await compressedNpmDiff(specs, options);
+
+    if (!result.ok) {
+        return result;
+    }
+
+    return { ok: true, diff: await decompress(result.compressedDiff) };
 }
 
 export default npmDiff;
