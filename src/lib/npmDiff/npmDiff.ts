@@ -1,24 +1,28 @@
 import type { Options } from "libnpmdiff";
-import { cacheLife } from "next/cache";
+import cachedNpmDiff from "./cachedNpmDiff";
 import computeNpmDiff, { type NpmDiffResult } from "./computeNpmDiff";
+import { decompressDiff } from "./diffCompression";
+import { takeOversizedDiff } from "./oversizedDiff";
 
 async function npmDiff(
     specs: [string, string],
     options: Options,
 ): Promise<NpmDiffResult> {
-    "use cache: remote";
+    const cached = await cachedNpmDiff(specs, options);
 
-    const result = await computeNpmDiff(specs, options);
-
-    if (result.ok) {
-        cacheLife("max");
-    } else if (result.kind === "not-found") {
-        cacheLife("days");
-    } else {
-        cacheLife("hours");
+    if (!cached.ok) {
+        return cached;
     }
 
-    return result;
+    if (cached.oversized) {
+        const diff = takeOversizedDiff(specs, options);
+
+        return diff === undefined
+            ? computeNpmDiff(specs, options)
+            : { ok: true, diff };
+    }
+
+    return { ok: true, diff: await decompressDiff(cached.compressed) };
 }
 
 export default npmDiff;
