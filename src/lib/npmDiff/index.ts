@@ -1,5 +1,5 @@
+import type { NpmDiffResult } from "./computeNpmDiff";
 import npmDiff from "./npmDiff";
-import type { NpmDiffResult } from "./npmDiff";
 import type { NpmDiffError } from "./NpmDiffError";
 import type Options from "./Options";
 

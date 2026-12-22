@@ -1,24 +1,6 @@
-import libnpmdiff, { type Options } from "libnpmdiff";
+import type { Options } from "libnpmdiff";
 import { cacheLife } from "next/cache";
-import { hasErrorCode } from "^/lib/utils/hasErrorCode";
-import type { NpmDiffError } from "./NpmDiffError";
-
-export type NpmDiffResult =
-    { ok: true; diff: string } | ({ ok: false } & NpmDiffError);
-
-interface ErrorETARGET {
-    code: "ETARGET";
-    type: "version";
-    wanted: string;
-    versions: string[];
-    distTags: Record<string, string>;
-    defaultTag: string;
-}
-
-interface Error404 {
-    code: "E404";
-    pkgid: string;
-}
+import computeNpmDiff, { type NpmDiffResult } from "./computeNpmDiff";
 
 async function npmDiff(
     specs: [string, string],
@@ -26,60 +8,17 @@ async function npmDiff(
 ): Promise<NpmDiffResult> {
     "use cache: remote";
 
-    let startTime = 0;
-    try {
-        startTime = Date.now();
-        const result = await libnpmdiff(specs, options);
+    const result = await computeNpmDiff(specs, options);
 
+    if (result.ok) {
         cacheLife("max");
-
-        console.log("_doDiff", {
-            specs,
-            options,
-            duration: Date.now() - startTime,
-        });
-
-        return { ok: true, diff: result };
-    } catch (e: unknown) {
-        console.error("_doDiff", {
-            error: e,
-            specs,
-            options,
-            duration: Date.now() - startTime,
-        });
-
-        const isEtarget = (e: unknown): e is ErrorETARGET =>
-            hasErrorCode(e, "ETARGET");
-        const isE404 = (e: unknown): e is Error404 => hasErrorCode(e, "E404");
-
-        if (isEtarget(e)) {
-            cacheLife("days");
-
-            if (e.type === "version") {
-                return {
-                    ok: false,
-                    kind: "not-found",
-                    message: `Could not find version ${e.wanted}.`,
-                };
-            }
-
-            return { ok: false, kind: "not-found", message: "Could not find" };
-        }
-
-        if (isE404(e)) {
-            cacheLife("days");
-
-            return {
-                ok: false,
-                kind: "not-found",
-                message: `Could not find package that matches "${e.pkgid}"`,
-            };
-        }
-
+    } else if (result.kind === "not-found") {
+        cacheLife("days");
+    } else {
         cacheLife("hours");
-
-        return { ok: false, kind: "unknown", message: "Unknown error" };
     }
+
+    return result;
 }
 
 export default npmDiff;
