@@ -1,10 +1,15 @@
 import libnpmdiff, { type Options } from "libnpmdiff";
 import { cacheLife } from "next/cache";
+import { compressText, decompressText } from "^/lib/utils/compressText";
 import { hasErrorCode } from "^/lib/utils/hasErrorCode";
 import type { NpmDiffError } from "./NpmDiffError";
 
-export type NpmDiffResult =
-    { ok: true; diff: string } | ({ ok: false } & NpmDiffError);
+type NpmDiffFailure = { ok: false } & NpmDiffError;
+
+export type NpmDiffResult = { ok: true; diff: string } | NpmDiffFailure;
+
+type CachedNpmDiffResult =
+    { ok: true; compressedDiff: Uint8Array } | NpmDiffFailure;
 
 interface ErrorETARGET {
     code: "ETARGET";
@@ -20,10 +25,10 @@ interface Error404 {
     pkgid: string;
 }
 
-async function npmDiff(
+async function cachedNpmDiff(
     specs: [string, string],
     options: Options,
-): Promise<NpmDiffResult> {
+): Promise<CachedNpmDiffResult> {
     "use cache: remote";
 
     let startTime = 0;
@@ -39,7 +44,7 @@ async function npmDiff(
             duration: Date.now() - startTime,
         });
 
-        return { ok: true, diff: result };
+        return { ok: true, compressedDiff: await compressText(result) };
     } catch (e: unknown) {
         console.error("_doDiff", {
             error: e,
@@ -80,6 +85,19 @@ async function npmDiff(
 
         return { ok: false, kind: "unknown", message: "Unknown error" };
     }
+}
+
+async function npmDiff(
+    specs: [string, string],
+    options: Options,
+): Promise<NpmDiffResult> {
+    const result = await cachedNpmDiff(specs, options);
+
+    if (!result.ok) {
+        return result;
+    }
+
+    return { ok: true, diff: await decompressText(result.compressedDiff) };
 }
 
 export default npmDiff;
