@@ -1,15 +1,14 @@
 import libnpmdiff, { type Options } from "libnpmdiff";
 import { cacheLife } from "next/cache";
 import { hasErrorCode } from "^/lib/utils/hasErrorCode";
-import { compress, decompress } from "./compression";
+import { compressToBase64, decompressFromBase64 } from "./compression";
 import type { NpmDiffError } from "./NpmDiffError";
 
 type Failure = { ok: false } & NpmDiffError;
 
 export type NpmDiffResult = { ok: true; diff: string } | Failure;
 
-type CompressedNpmDiffResult =
-    { ok: true; compressedDiff: Uint8Array } | Failure;
+type CompressedNpmDiffResult = { ok: true; compressedDiff: string } | Failure;
 
 interface ErrorETARGET {
     code: "ETARGET";
@@ -36,7 +35,7 @@ async function compressedNpmDiff(
         startTime = Date.now();
         const diff = await libnpmdiff(specs, options);
         const duration = Date.now() - startTime;
-        const compressedDiff = await compress(diff);
+        const compressedDiff = await compressToBase64(diff);
 
         cacheLife("max");
 
@@ -45,7 +44,7 @@ async function compressedNpmDiff(
             options,
             duration,
             bytes: Buffer.byteLength(diff),
-            compressedBytes: compressedDiff.byteLength,
+            compressedBytes: compressedDiff.length,
         });
 
         return { ok: true, compressedDiff };
@@ -101,7 +100,10 @@ async function npmDiff(
         return result;
     }
 
-    return { ok: true, diff: await decompress(result.compressedDiff) };
+    return {
+        ok: true,
+        diff: await decompressFromBase64(result.compressedDiff),
+    };
 }
 
 export default npmDiff;

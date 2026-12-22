@@ -1,5 +1,5 @@
 import libnpmdiff from "libnpmdiff";
-import { compress } from "./compression";
+import { compressToBase64 } from "./compression";
 import npmDiff from "./npmDiff";
 
 jest.mock("libnpmdiff", () => ({ __esModule: true, default: jest.fn() }));
@@ -40,17 +40,17 @@ describe("npmDiff", () => {
     });
 });
 
-describe("compress", () => {
-    it("returns a plain Uint8Array, since the cache serializes a Buffer as JSON", async () => {
-        const compressed = await compress("diff");
+describe("compressToBase64", () => {
+    it("returns ASCII, since Vercel's remote cache corrupts binary values", async () => {
+        const compressed = await compressToBase64("// 日本語 📦");
 
-        expect(Object.getPrototypeOf(compressed)).toBe(Uint8Array.prototype);
+        expect(compressed).toMatch(/^[A-Za-z0-9+/]+=*$/);
     });
 
     it("shrinks a repetitive diff", async () => {
         const diff = "+const value = 1;\n".repeat(10_000);
 
-        expect((await compress(diff)).byteLength).toBeLessThan(
+        expect((await compressToBase64(diff)).length).toBeLessThan(
             diff.length / 100,
         );
     });
