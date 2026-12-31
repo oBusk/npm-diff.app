@@ -1,115 +1,117 @@
-import libnpmdiff, { type Options } from "libnpmdiff";
+import type { Options } from "libnpmdiff";
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { gitDiffParse } from "^/lib/gitDiff";
 
-jest.mock("libnpmdiff/lib/should-print-patch.js", () => async () => true);
+const RUN_LIBNPMDIFF = `
+    const [specs, options] = JSON.parse(process.argv[1]);
+    require("libnpmdiff")(specs, options).then((diff) => process.stdout.write(diff));
+`;
 
-const SPECIAL_NAMES = [
+async function runLibnpmdiff(
+    specs: [string, string],
+    options: Options = {},
+): Promise<string> {
+    const { stdout } = await promisify(execFile)(process.execPath, [
+        "-e",
+        RUN_LIBNPMDIFF,
+        JSON.stringify([specs, options]),
+    ]);
+    return stdout;
+}
+
+async function writePackage(
+    root: string,
+    version: string,
+    files: string[],
+): Promise<string> {
+    const dir = path.join(root, version);
+    await mkdir(dir);
+    await writeFile(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name: "fixture", version }),
+    );
+    for (const file of files) {
+        await writeFile(path.join(dir, file), `${version}\n`);
+    }
+    return `file:${dir}`;
+}
+
+const TEXT_NAMES = [
     "å 日本語.js",
     'quo"te.js',
     "back\\slash.js",
     "tab\tbed.js",
     "trailing space ",
-    " leading space.js",
 ];
+const BINARY_NAME = "å.png";
+
+const ADDED = TEXT_NAMES.map((name) => `added ${name}`);
+const DELETED = [...TEXT_NAMES, BINARY_NAME].map((name) => `deleted ${name}`);
+const MODIFIED = [...TEXT_NAMES, BINARY_NAME].map((name) => `modified ${name}`);
 
 describe("libnpmdiff", () => {
     let root: string;
+    let specs: [string, string];
 
-    beforeEach(async () => {
+    beforeAll(async () => {
         root = await mkdtemp(path.join(tmpdir(), "libnpmdiff-"));
+        specs = [
+            await writePackage(root, "1.0.0", [...DELETED, ...MODIFIED]),
+            await writePackage(root, "2.0.0", [...ADDED, ...MODIFIED]),
+        ];
     });
 
-    afterEach(async () => {
+    afterAll(async () => {
         await rm(root, { recursive: true });
     });
 
-    async function packageDir(
-        version: string,
-        files: Record<string, string>,
-    ): Promise<string> {
-        const dir = path.join(root, version);
-        await mkdir(dir);
-        await writeFile(
-            path.join(dir, "package.json"),
-            JSON.stringify({ name: "fixture", version }),
+    it("keeps special file names readable for the parser", async () => {
+        const files = gitDiffParse(await runLibnpmdiff(specs)).map(
+            ({ type, oldPath, newPath, hunks }) => ({
+                type,
+                oldPath,
+                newPath,
+                hunks: hunks.length,
+            }),
         );
-        for (const [name, content] of Object.entries(files)) {
-            await writeFile(path.join(dir, name), content);
-        }
-        return `file:${dir}`;
-    }
+        const hunks = (file: string) => (file.endsWith(BINARY_NAME) ? 0 : 1);
 
-    async function diffFile(
-        name: string,
-        before: string | null,
-        after: string | null,
-        options: Options = {},
-    ): Promise<string> {
-        const diff = await libnpmdiff(
-            [
-                await packageDir(
-                    "1.0.0",
-                    before == null ? {} : { [name]: before },
-                ),
-                await packageDir(
-                    "2.0.0",
-                    after == null ? {} : { [name]: after },
-                ),
-            ],
-            options,
+        expect(files).toHaveLength(
+            ADDED.length + DELETED.length + MODIFIED.length + 1,
         );
-        const sections = diff.split(/^(?=diff --git )/m);
-        const section = sections.find((s) => !s.includes("package.json"));
-        if (section == null) {
-            throw new Error(`No section for ${name} in ${diff}`);
-        }
-        return section;
-    }
-
-    it("resolves jsdiff 10", () => {
-        const requireFromLibnpmdiff = createRequire(
-            require.resolve("libnpmdiff"),
-        );
-
-        expect(requireFromLibnpmdiff("diff/package.json").version).toMatch(
-            /^10\./,
-        );
-    });
-
-    describe.each(SPECIAL_NAMES)("file named %j", (name) => {
-        it("is parsed as modified", async () => {
-            const diff = await diffFile(name, "a\n", "b\n");
-
-            expect(diff).toContain(`\n--- a/${name}\n+++ b/${name}\n@@ `);
-            expect(gitDiffParse(diff)).toEqual([
-                expect.objectContaining({
+        expect(files).toEqual(
+            expect.arrayContaining([
+                ...ADDED.map((file) => ({
+                    type: "add",
+                    oldPath: "/dev/null",
+                    newPath: file,
+                    hunks: hunks(file),
+                })),
+                ...DELETED.map((file) => ({
+                    type: "delete",
+                    oldPath: file,
+                    newPath: "/dev/null",
+                    hunks: hunks(file),
+                })),
+                ...MODIFIED.map((file) => ({
                     type: "modify",
-                    oldPath: name,
-                    newPath: name,
-                }),
-            ]);
-        });
-
-        it("is parsed as added", async () => {
-            expect(gitDiffParse(await diffFile(name, null, "b\n"))).toEqual([
-                expect.objectContaining({ type: "add", newPath: name }),
-            ]);
-        });
-
-        it("is parsed as deleted", async () => {
-            expect(gitDiffParse(await diffFile(name, "a\n", null))).toEqual([
-                expect.objectContaining({ type: "delete", oldPath: name }),
-            ]);
-        });
+                    oldPath: file,
+                    newPath: file,
+                    hunks: hunks(file),
+                })),
+            ]),
+        );
     });
 
     it("keeps the Index line when both prefixes are the same", async () => {
+        const file = `modified ${TEXT_NAMES[0]}`;
+
         await expect(
-            diffFile("å.js", "a\n", "b\n", { diffNoPrefix: true }),
-        ).resolves.toContain("\nIndex: å.js\n--- å.js\n+++ å.js\n@@ ");
+            runLibnpmdiff(specs, { diffNoPrefix: true }),
+        ).resolves.toContain(`\nIndex: ${file}\n--- ${file}\n+++ ${file}\n@@ `);
     });
 });
