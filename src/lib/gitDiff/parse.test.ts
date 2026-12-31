@@ -65,31 +65,6 @@ describe("gitDiffParse", () => {
         });
     });
 
-    it.each([
-        ["no prefixes", "", ""],
-        ["custom prefixes", "old/", "new/"],
-    ])("recognises added and deleted files with %s", (_, src, dst) => {
-        const diff = `diff --git ${src}added.js ${dst}added.js
-new file mode 100644
-index v1.0.0..v2.0.0
---- ${src}added.js
-+++ ${dst}added.js
-@@ -0,0 +1,1 @@
-+1
-diff --git ${src}deleted.js ${dst}deleted.js
-deleted file mode 100644
-index v1.0.0..v2.0.0
---- ${src}deleted.js
-+++ ${dst}deleted.js
-@@ -1,1 +0,0 @@
--1`;
-
-        expect(gitDiffParse(diff).map(({ type }) => type)).toEqual([
-            "add",
-            "delete",
-        ]);
-    });
-
     it("keeps a file with a changed mode as modified", () => {
         const diff = `diff --git a/cli.js b/cli.js
 old mode 100644

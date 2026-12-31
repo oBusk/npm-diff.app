@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gitDiffParse } from "^/lib/gitDiff";
+import withDefaultPrefixes from "./withDefaultPrefixes";
 
 const RUN_LIBNPMDIFF = `
     const [specs, options] = JSON.parse(process.argv[1]);
@@ -140,6 +141,24 @@ describe("libnpmdiff", () => {
                     newPath: "/dev/null",
                     hunks: [],
                 },
+            ]);
+        },
+    );
+
+    it.each<[string, Options]>([
+        ["diffNoPrefix", { diffNoPrefix: true }],
+        ["custom prefixes", { diffSrcPrefix: "old/", diffDstPrefix: "new/" }],
+    ])(
+        "keeps file names whole for the parser when %s is requested",
+        async (_, prefixOptions) => {
+            const file = `modified ${TEXT_NAMES[0]}`;
+            const diff = await runLibnpmdiff(
+                specs,
+                withDefaultPrefixes({ ...prefixOptions, diffFiles: [file] }),
+            );
+
+            expect(gitDiffParse(diff)).toMatchObject([
+                { type: "modify", oldPath: file, newPath: file },
             ]);
         },
     );
