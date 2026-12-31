@@ -1,0 +1,42 @@
+diff --git a/lib/format-diff.js b/lib/format-diff.js
+index f50738207c854afcf8698bbfb99b1d67a051b72c..6790d9b3b34069ba2a9118400bda068c2a76b299 100644
+--- a/lib/format-diff.js
++++ b/lib/format-diff.js
+@@ -77,8 +77,15 @@ const formatDiff = async ({ files, opts = {}, refs, versions }) => {
+     /* eslint-disable-next-line max-len */
+     header(`index ${opts.tagVersionPrefix || 'v'}${versions.a}..${opts.tagVersionPrefix || 'v'}${versions.b} ${fileMode}`)
+ 
+-    if (await shouldPrintPatch(filename)) {
+-      patch += jsDiff.createTwoFilesPatch(
++    const printPatch = await shouldPrintPatch(filename)
++    if (printPatch && names.a === names.b) {
++      header(`Index: ${names.a}`)
++    }
++    header(`--- ${names.a}`)
++    header(`+++ ${names.b}`)
++
++    if (printPatch) {
++      const structuredPatch = jsDiff.structuredPatch(
+         names.a,
+         names.b,
+         contents.a || '',
+@@ -89,14 +96,11 @@ const formatDiff = async ({ files, opts = {}, refs, versions }) => {
+           context: opts.diffUnified === 0 ? 0 : opts.diffUnified || 3,
+           ignoreWhitespace: opts.diffIgnoreAllSpace,
+         }
+-      ).replace(
+-        '===================================================================\n',
+-        ''
+-      ).replace(/\t\n/g, '\n') // strip trailing tabs
+-      headerLength += 2
+-    } else {
+-      header(`--- ${names.a}`)
+-      header(`+++ ${names.b}`)
++      )
++      if (structuredPatch.hunks.length > 0) {
++        patch += jsDiff.formatPatch(structuredPatch, jsDiff.OMIT_HEADERS)
++          .replace(/\t\n/g, '\n') // strip trailing tabs
++      }
+     }
+ 
+     if (opts.color) {

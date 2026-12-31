@@ -205,11 +205,13 @@ overrides:
   eslint-plugin-import>eslint:peer: '10'
   eslint-plugin-jsx-a11y>eslint:peer: '10'
   eslint-plugin-react>eslint:peer: '10'
+  libnpmdiff>diff: ^10.0.1
 
 pnpmfileChecksum: sha256-c6st3qj5CEa5pbBK9+yqaq1VlN2EoLKnrXTflne51GQ=
 
 patchedDependencies:
   gitdiff-parser@0.3.1: 7a9d591e250ef14ff3574aab32ef38a64e2425c63533f8178ea0235ef117e6c5
+  libnpmdiff@9.0.5: efdea4bb94f7c8b62917ffaaf01145a836d840dd5e242e7524df724690c83d31
 
 importers:
 
@@ -253,7 +255,7 @@ importers:
         version: 10.1.1
       libnpmdiff:
         specifier: ^9.0.5
-        version: 9.0.5(supports-color@8.1.1)
+        version: 9.0.5(patch_hash=efdea4bb94f7c8b62917ffaaf01145a836d840dd5e242e7524df724690c83d31)(supports-color@8.1.1)
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(@types/react@19.3.3)(react@19.3.1)
@@ -2763,6 +2765,9 @@ packages:
 
   diff-match-patch@1.0.5:
     resolution: {integrity: sha512-IayShXAgj/QMXgB0IWmKx+rOPuGMhqm5w6jvFxmVenXKIzRqTAAsbBPT3kWQeGANj3jGgvcvv4yK6SxqYmikgw==}
+
+  diff@10.0.1:
+    resolution: {integrity: sha512-fWUzbsVHDNoW/++dd0s3nrRiidk2uU12VJYV+km5D1KrDmYeBytG2aNcdHQqB/M2dHGBtrKAV2/sFVCvk1392w==}
 
   diff@8.0.4:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
@@ -7639,6 +7644,8 @@ snapshots:
 
   diff-match-patch@1.0.5: {}
 
+  diff@10.0.1: {}
+
   diff@8.0.4: {}
 
   doctrine@2.1.0:
@@ -9111,12 +9118,12 @@ snapshots:
       prelude-ls: 1.2.1
       type-check: 0.4.0
 
-  libnpmdiff@9.0.5(supports-color@8.1.1):
+  libnpmdiff@9.0.5(patch_hash=efdea4bb94f7c8b62917ffaaf01145a836d840dd5e242e7524df724690c83d31)(supports-color@8.1.1):
     dependencies:
       '@npmcli/arborist': 10.0.5(supports-color@8.1.1)
       '@npmcli/installed-package-contents': 5.0.0
       binary-extensions: 3.2.0
-      diff: 8.0.4
+      diff: 10.0.1
       minimatch: 11.0.10
       npm-package-arg: 14.0.0
       pacote: 22.0.2(supports-color@8.1.1)
