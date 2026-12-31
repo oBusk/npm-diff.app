@@ -2,13 +2,13 @@ import { gitDiffParse } from "^/lib/gitDiff";
 
 const ADDED_IMAGE = `diff --git a/new.png b/new.png
 new file mode 100644
-index v1.0.0..v2.0.0 
+index v1.0.0..v2.0.0
 --- a/new.png
 +++ b/new.png`;
 
 const DELETED_IMAGE = `diff --git a/old.png b/old.png
 deleted file mode 100644
-index v1.0.0..v2.0.0 
+index v1.0.0..v2.0.0
 --- a/old.png
 +++ b/old.png`;
 
@@ -71,14 +71,14 @@ describe("gitDiffParse", () => {
     ])("recognises added and deleted files with %s", (_, src, dst) => {
         const diff = `diff --git ${src}added.js ${dst}added.js
 new file mode 100644
-index v1.0.0..v2.0.0 
+index v1.0.0..v2.0.0
 --- ${src}added.js
 +++ ${dst}added.js
 @@ -0,0 +1,1 @@
 +1
 diff --git ${src}deleted.js ${dst}deleted.js
 deleted file mode 100644
-index v1.0.0..v2.0.0 
+index v1.0.0..v2.0.0
 --- ${src}deleted.js
 +++ ${dst}deleted.js
 @@ -1,1 +0,0 @@
@@ -94,7 +94,7 @@ index v1.0.0..v2.0.0
         const diff = `diff --git a/cli.js b/cli.js
 old mode 100644
 new mode 100755
-index v1.0.0..v2.0.0 
+index v1.0.0..v2.0.0
 --- a/cli.js
 +++ b/cli.js`;
 
