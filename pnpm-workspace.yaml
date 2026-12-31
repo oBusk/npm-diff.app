@@ -28,9 +28,11 @@ overrides:
     "eslint-plugin-import>eslint:peer": "10"
     "eslint-plugin-jsx-a11y>eslint:peer": "10"
     "eslint-plugin-react>eslint:peer": "10"
+    "libnpmdiff>diff": ^10.0.1
 
 patchedDependencies:
     gitdiff-parser@0.3.1: patches/gitdiff-parser@0.3.1.patch
+    libnpmdiff@9.0.5: patches/libnpmdiff@9.0.5.patch
 
 trustPolicyExclude:
     - eslint-import-resolver-typescript@3.10.1
