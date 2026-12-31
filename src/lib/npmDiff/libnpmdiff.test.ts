@@ -27,15 +27,16 @@ async function writePackage(
     root: string,
     version: string,
     files: string[],
+    content = `${version}\n`,
 ): Promise<string> {
     const dir = path.join(root, version);
-    await mkdir(dir);
+    await mkdir(dir, { recursive: true });
     await writeFile(
         path.join(dir, "package.json"),
         JSON.stringify({ name: "fixture", version }),
     );
     for (const file of files) {
-        await writeFile(path.join(dir, file), `${version}\n`);
+        await writeFile(path.join(dir, file), content);
     }
     return `file:${dir}`;
 }
@@ -106,6 +107,42 @@ describe("libnpmdiff", () => {
             ]),
         );
     });
+
+    it.each([
+        ["binary", "image.png", "binary"],
+        ["empty", "empty.js", ""],
+    ])(
+        "lets the parser recognise an added or deleted %s file in last position",
+        async (kind, file, content) => {
+            const dir = path.join(root, kind);
+            const without = await writePackage(dir, "1.0.0", []);
+            const withFile = await writePackage(dir, "2.0.0", [file], content);
+
+            const options = { diffFiles: [file] };
+
+            const [added, deleted] = await Promise.all([
+                runLibnpmdiff([without, withFile], options),
+                runLibnpmdiff([withFile, without], options),
+            ]);
+
+            expect(gitDiffParse(added)).toMatchObject([
+                {
+                    type: "add",
+                    oldPath: "/dev/null",
+                    newPath: file,
+                    hunks: [],
+                },
+            ]);
+            expect(gitDiffParse(deleted)).toMatchObject([
+                {
+                    type: "delete",
+                    oldPath: file,
+                    newPath: "/dev/null",
+                    hunks: [],
+                },
+            ]);
+        },
+    );
 
     it("keeps the Index line when both prefixes are the same", async () => {
         const file = `modified ${TEXT_NAMES[0]}`;
