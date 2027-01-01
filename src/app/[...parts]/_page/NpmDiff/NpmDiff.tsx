@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import type { FileData } from "react-diff-view";
 import Stack from "^/components/ui/Stack";
 import { gitDiffParse } from "^/lib/gitDiff";
-import npmDiff, { withDefaultPrefixes } from "^/lib/npmDiff";
+import npmDiff from "^/lib/npmDiff";
 import type SimplePackageSpec from "^/lib/SimplePackageSpec";
 import countChanges from "^/lib/utils/countChanges";
 import DiffFiles from "./DiffFiles";
@@ -23,7 +23,7 @@ const NpmDiff = async ({ a, b, specs, options }: NpmDiffProps) => {
 
     cacheLife("max");
 
-    const result = await npmDiff(specs, withDefaultPrefixes(options));
+    const result = await npmDiff(specs, options);
 
     if (!result.ok) {
         throw new Error(result.message);

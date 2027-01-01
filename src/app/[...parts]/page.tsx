@@ -69,7 +69,13 @@ const DiffPageInner = async ({
 }: DiffPageProps): Promise<JSX.Element> => {
     const specsOrVersions = await parseDiffSpecs(params);
     const query = await searchParams;
-    const { diffFiles, ...optionsQuery } = query;
+    const {
+        diffFiles,
+        diffNoPrefix,
+        diffSrcPrefix,
+        diffDstPrefix,
+        ...optionsQuery
+    } = query;
 
     const parsedOptions = parseDiffOptions({
         // If no diffFiles is passed, use the default.
