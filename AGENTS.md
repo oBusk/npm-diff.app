@@ -79,6 +79,20 @@ Most components are Server Components by default. Add `"use client"` for interac
 
 Do not write code comments unless explicitly instructed. Use names, types, and structure to convey purpose. Do not use comments to justify decisions or respond to feedback.
 
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues on `oBusk/npm-diff.app`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels are used as-is. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created when needed. See `docs/agents/domain.md`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
